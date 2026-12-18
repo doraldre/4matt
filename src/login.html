@@ -36,6 +36,7 @@ input:focus-visible, button:focus-visible { outline:3px solid #d978f5; outline-o
 // The whole game is encrypted below with a random key. Each login unlocks its own locked copy of that key.
 // No usernames or passwords are stored here.
 var LOCKED = /*__LOCKED__*/null;
+var SILENCE = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 var $ = function (id) { return document.getElementById(id); };
 var bytes = function (s) { var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
 async function derive(u, p) {
@@ -63,6 +64,13 @@ function show(html) {
 $('f').onsubmit = async function (e) {
   e.preventDefault();
   if (!window.crypto || !crypto.subtle) { $('msg').textContent = 'Open this page with an https:// address to log in.'; return; }
+  if (!window.SOUND) { // this tap lets the music start by itself once the game opens
+    var AC = window.AudioContext || window.webkitAudioContext, a = new Audio(SILENCE);
+    a.loop = true;
+    window.SOUND = { player: a, ctx: null };
+    try { if (AC) { window.SOUND.ctx = new AC(); window.SOUND.ctx.resume().catch(function () {}); } } catch (x) {}
+    var started = a.play(); if (started) started.catch(function () {});
+  }
   $('b').disabled = true; $('b').textContent = 'Checking…'; $('msg').textContent = '';
   var html = null;
   try {

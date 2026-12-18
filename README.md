@@ -1,6 +1,6 @@
 # 4matt
 
-A login-gated site with one game, **Unlock the picture**. Solve a clue by unscrambling its letters. Each word you solve removes some of the locks covering the picture. Finishing a picture opens the next level, and solved pictures stay unlocked. Progress is saved on each player's device. It works in current iPhone, Android and desktop browsers.
+A login-gated site with one game, **Unlock the picture**. Solve a clue by unscrambling its letters. Each word you solve removes some of the locks covering the picture. Players pick levels from a 10-level treasure map, and solved pictures stay unlocked. Progress is saved on each player's device. It works in current iPhone, Android and desktop browsers.
 
 ## Build
 
@@ -24,13 +24,17 @@ Put files in these folders and build again:
 
 | Folder | What it does | Files |
 | --- | --- | --- |
-| `media/pictures` | One level per picture, in file name order. Without any, the starter pictures are used | JPG, PNG, WebP, GIF, SVG |
+| `media/pictures` | One level per picture, in file name order, so start names with 01, 02, 03. Without any, the starter pictures are used | JPG, PNG, WebP, GIF, SVG |
 | `media/music` | Loops during play (first file only) | MP3, M4A, AAC, WAV |
 | `media/win` | Plays when the picture unlocks (first file only) | MP3, M4A, AAC, WAV |
 
 The originals are ignored by Git. Only the encrypted copies in `docs` are committed, so keep your own copies.
 
 Players can also choose a picture and audio under "Pictures and audio" in the game. Those stay on their own device.
+
+## Open one level a day
+
+Levels 1 and 2 can always be played. Levels without a picture say "Coming soon". After adding pictures for level 3 and up, set `DAILY_START` in `src/game.html` to the day level 3 should open. One more level opens each day after that. Change `SEASON` in the same place to lock every picture again for all players.
 
 ## Change the colors
 

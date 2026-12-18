@@ -26,7 +26,7 @@ function media(folder, kind) {
   return readdirSync(at('media', folder)).filter(f => !f.startsWith('.')).sort().flatMap(f => {
     const type = TYPES[extname(f).toLowerCase()];
     if (!type || !type.startsWith(kind)) { console.warn(`Skipped media/${folder}/${f}: not a supported ${kind} file.`); return []; }
-    return [{ name: parse(f).name, src: `data:${type};base64,${b64(readFileSync(at('media', folder, f)))}` }];
+    return [{ name: parse(f).name.replace(/^\d+[ _-]+/, ''), src: `data:${type};base64,${b64(readFileSync(at('media', folder, f)))}` }];
   });
 }
 const first = list => (list[0] ? list[0].src : null);
