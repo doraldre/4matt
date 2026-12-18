@@ -1,6 +1,6 @@
 # 4matt
 
-A login-gated site with one game, **Unlock the picture**. Solve a clue by unscrambling its letters. Each word you solve removes some of the locks covering the picture. It works in current iPhone, Android and desktop browsers.
+A login-gated site with one game, **Unlock the picture**. Solve a clue by unscrambling its letters. Each word you solve removes some of the locks covering the picture. Finishing a picture opens the next level, and solved pictures stay unlocked. Progress is saved on each player's device. It works in current iPhone, Android and desktop browsers.
 
 ## Build
 
@@ -24,11 +24,11 @@ Put files in these folders and build again:
 
 | Folder | What it does | Files |
 | --- | --- | --- |
-| `media/pictures` | Replaces the starter pictures | JPG, PNG, WebP, GIF, SVG |
+| `media/pictures` | One level per picture, in file name order. Starter pictures fill in until there are four levels | JPG, PNG, WebP, GIF, SVG |
 | `media/music` | Loops during play (first file only) | MP3, M4A, AAC, WAV |
 | `media/win` | Plays when the picture unlocks (first file only) | MP3, M4A, AAC, WAV |
 
-The originals are ignored by Git. Only the encrypted copy inside `docs/index.html` is committed, so keep your own copies.
+The originals are ignored by Git. Only the encrypted copies in `docs` are committed, so keep your own copies.
 
 Players can also choose a picture and audio under "Pictures and audio" in the game. Those stay on their own device.
 

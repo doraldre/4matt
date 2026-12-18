@@ -20,6 +20,15 @@ button, select { font:inherit; color:var(--ink); background:var(--panel); border
 button:focus-visible, select:focus-visible, summary:focus-visible { outline:3px solid var(--brass); outline-offset:2px; }
 button.primary { background:var(--brass); border-color:var(--brass); color:#22063a; font-weight:700; }
 .row { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; align-items:center; }
+#levels { display:flex; gap:8px; max-width:100%; overflow-x:auto; padding:4px; }
+.level { flex:none; position:relative; width:52px; height:52px; min-height:0; padding:0; overflow:hidden; font-weight:700; font-size:1.2rem; display:grid; place-items:center; }
+.level img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 25%; }
+.level b { position:absolute; right:0; bottom:0; padding:1px 6px; font-size:.8rem; background:var(--bg); border-radius:8px 0 0 0; }
+.level svg { width:22px; fill:var(--dim); }
+.level:disabled { opacity:.55; cursor:default; }
+.level[aria-current=true] { outline:3px solid var(--brass); outline-offset:1px; }
+#progress { width:100%; max-width:300px; height:6px; border-radius:3px; background:var(--panel); overflow:hidden; }
+#progress span { display:block; height:100%; background:var(--brass); transition:width .6s; }
 #status { margin:0; color:var(--dim); text-align:center; font-variant-numeric:tabular-nums; min-height:1.45em; }
 #board { position:relative; border-radius:12px; overflow:hidden; background:#0d0420; box-shadow:0 0 0 3px var(--brass),0 0 26px rgba(217,120,245,.55); }
 #picture { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; -webkit-user-select:none; user-select:none; }
@@ -64,12 +73,8 @@ input[type=file] { display:none; }
 <main>
   <header><h1>Unlock the picture</h1>
     <button id="mute" type="button" aria-pressed="false">Sound on</button></header>
-  <div class="row">
-    <select id="level" aria-label="Puzzle size">
-      <option value="0">Easy, 4 words</option><option value="1">Medium, 5 words</option><option value="2">Hard, 6 words</option>
-    </select>
-    <button id="restart" type="button">New puzzle</button>
-  </div>
+  <nav id="levels" aria-label="Levels"></nav>
+  <div id="progress" role="progressbar" aria-label="Pictures unlocked" aria-valuemin="0"><span></span></div>
   <p id="status" role="status"></p>
   <div id="board"><img id="picture" alt="" draggable="false"><div id="tiles" aria-hidden="true"></div></div>
   <section id="puzzle" aria-label="Unscramble the word">
@@ -78,7 +83,7 @@ input[type=file] { display:none; }
     <div id="pool" class="letters"></div>
     <div class="row"><button id="mix" type="button">Shuffle</button><button id="clear" type="button">Clear</button><button id="hint" type="button">Hint</button></div>
   </section>
-  <div id="win" hidden><p id="winText"></p><button id="next" class="primary" type="button">Play the next picture</button></div>
+  <div id="win" hidden><p id="winText"></p><div class="row"><button id="next" class="primary" type="button"></button><button id="again" type="button">Play again</button></div></div>
   <details>
     <summary>Pictures and audio</summary>
     <div class="setting">
@@ -97,10 +102,13 @@ input[type=file] { display:none; }
       <input type="file" id="winFile" accept="audio/*,.mp3,.m4a,.aac,.wav">
     </div>
     <p style="color:var(--dim);margin:0 0 14px">Files you choose here stay on this device. They are not uploaded.</p>
+    <div class="row"><button type="button" id="restart">Start this level over</button><button type="button" id="reset">Reset all progress</button></div>
+    <p style="color:var(--dim);margin:8px 0 14px">Your progress is saved on this device.</p>
     <button type="button" id="logout">Log out</button>
   </details>
 </main>
 <script>window.ICONS = /*__ICONS__*/{}; window.WORDS = /*__WORDS__*/[];
+window.GAMEKEY = /*__KEY__*/null;
 window.BUNDLED = /*__MEDIA__*/{"pictures":[],"music":null,"win":null};</script>
 <script>
 (function () {
@@ -113,17 +121,21 @@ const svg = body => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http
 const balloon = (x, y, s, a, b) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0-130C95-130 130-60 110 5 95 55 45 85 30 120h-60C-45 85-95 55-110 5-130-60-95-130 0-130z" fill="${a}"/><path d="M0-130C45-130 60-60 50 5 42 55 20 85 14 120h-28C-20 85-42 55-50 5-60-60-45-130 0-130z" fill="${b}"/><path d="M-28 120l8 45M28 120l-8 45" stroke="#4a2b22" stroke-width="4"/><rect x="-24" y="163" width="48" height="34" rx="6" fill="#7a4630"/></g>`;
 const fish = (x, y, s, a, b) => `<g transform="translate(${x} ${y}) scale(${s} ${Math.abs(s)})"><path d="M-80 0l-60-45v90z" fill="${b}"/><ellipse rx="95" ry="55" fill="${a}"/><path d="M-10-54q30 54 0 108h30q30-54 0-108z" fill="${b}"/><circle cx="58" cy="-12" r="11" fill="#fff"/><circle cx="61" cy="-12" r="6" fill="#111"/></g>`;
 const STARTERS = [
-  { name: 'Balloons at sunrise', src: svg(`<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#3f6fa8"/><stop offset=".6" stop-color="#f6b08a"/><stop offset="1" stop-color="#ffe2a6"/></linearGradient></defs><rect width="1000" height="1000" fill="url(#g)"/><circle cx="500" cy="730" r="95" fill="#fff3c9"/><path d="M0 740l190-150 170 140 210-190 200 180 230-130v410H0z" fill="#8a6a8e"/><path d="M0 850q250-130 520-20t480-40v210H0z" fill="#3e5f55"/><path d="M0 930q300-90 600 0t400-20v90H0z" fill="#264239"/>${balloon(300,300,1.25,'#d9483b','#f7d46b')}${balloon(710,230,.8,'#2a8c82','#f5efe0')}${balloon(790,570,.5,'#e9862d','#7b2d4f')}`) },
-  { name: 'The lighthouse', src: svg(`<rect width="1000" height="1000" fill="#14254a"/><g fill="#fff">${[[90,120,4],[210,260,3],[330,90,5],[480,200,3],[860,90,4],[930,290,3],[760,190,5],[130,420,3],[400,380,4]].map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="${c[2]}"/>`).join('')}</g><circle cx="210" cy="190" r="62" fill="#fbeec1"/><circle cx="238" cy="172" r="56" fill="#14254a"/><path d="M640 330L0 200v330z" fill="#ffe38a" opacity=".4"/><path d="M640 330l360-90v230z" fill="#ffe38a" opacity=".4"/><rect y="700" width="1000" height="300" fill="#1f5578"/><path d="M0 770q125-40 250 0t250 0 250 0 250 0M0 870q125-40 250 0t250 0 250 0 250 0" stroke="#5d9fba" stroke-width="10" fill="none"/><path d="M430 1000q20-200 130-230h180q140 40 260 230z" fill="#3a3340"/><path d="M590 380h100l40 400H550z" fill="#f5efe0"/><path d="M583 450h114l10 100H573zM563 650h154l10 100H553z" fill="#cf3f36"/><rect x="575" y="365" width="130" height="20" fill="#2b2530"/><rect x="600" y="295" width="80" height="72" fill="#ffe38a"/><path d="M585 298h110l-55-65z" fill="#cf3f36"/><path d="M180 790h190l-40 55H220z" fill="#b5643c"/><path d="M270 780V620l95 140zM258 780V660l-65 100z" fill="#f5efe0"/>`) },
-  { name: 'Under the sea', src: svg(`<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#49c0c9"/><stop offset="1" stop-color="#0d3b66"/></linearGradient></defs><rect width="1000" height="1000" fill="url(#g)"/><path d="M180 0h130L180 900H-60zM520 0h90l90 900H480zM800 0h110l250 800H960z" fill="#fff" opacity=".08"/><path d="M0 880q250-90 500-10t500-30v160H0z" fill="#e8c888"/><g stroke-linecap="round" fill="none" stroke-width="26"><path d="M130 900q-50-110 10-200t-10-170M200 900q40-90 0-160t20-130" stroke="#2e8b57"/><path d="M830 890V700M830 800l-75-75V650M830 770l80-70V620" stroke="#ef6f6c"/></g>${fish(400,330,1.5,'#ffa62b','#fff3d6')}${fish(730,500,-.9,'#f25f8a','#ffd1dc')}${fish(350,620,.75,'#ffe066','#3d5a80')}<g fill="none" stroke="#fff" stroke-width="5" opacity=".75"><circle cx="610" cy="250" r="22"/><circle cx="650" cy="175" r="14"/><circle cx="618" cy="115" r="9"/></g><path d="M500 905l20-45 20 45 48 5-36 32 11 47-43-25-43 25 11-47-36-32z" fill="#e4572e"/>`) }
+  { name: 'Balloons at sunrise', src: svg(`<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#2a0f5e"/><stop offset=".6" stop-color="#b03bb8"/><stop offset="1" stop-color="#ff9ad8"/></linearGradient></defs><rect width="1000" height="1000" fill="url(#g)"/><circle cx="500" cy="730" r="95" fill="#fff3c9"/><path d="M0 740l190-150 170 140 210-190 200 180 230-130v410H0z" fill="#8a6a8e"/><path d="M0 850q250-130 520-20t480-40v210H0z" fill="#3a1668"/><path d="M0 930q300-90 600 0t400-20v90H0z" fill="#1e0a3c"/>${balloon(300,300,1.25,'#d9483b','#f7d46b')}${balloon(710,230,.8,'#2a8c82','#f5efe0')}${balloon(790,570,.5,'#e9862d','#7b2d4f')}`) },
+  { name: 'The lighthouse', src: svg(`<rect width="1000" height="1000" fill="#1d0a45"/><g fill="#fff">${[[90,120,4],[210,260,3],[330,90,5],[480,200,3],[860,90,4],[930,290,3],[760,190,5],[130,420,3],[400,380,4]].map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="${c[2]}"/>`).join('')}</g><circle cx="210" cy="190" r="62" fill="#fbeec1"/><circle cx="238" cy="172" r="56" fill="#1d0a45"/><path d="M640 330L0 200v330z" fill="#ffe38a" opacity=".4"/><path d="M640 330l360-90v230z" fill="#ffe38a" opacity=".4"/><rect y="700" width="1000" height="300" fill="#3b1a78"/><path d="M0 770q125-40 250 0t250 0 250 0 250 0M0 870q125-40 250 0t250 0 250 0 250 0" stroke="#c77dff" stroke-width="10" fill="none"/><path d="M430 1000q20-200 130-230h180q140 40 260 230z" fill="#3a3340"/><path d="M590 380h100l40 400H550z" fill="#f5efe0"/><path d="M583 450h114l10 100H573zM563 650h154l10 100H553z" fill="#cf3f36"/><rect x="575" y="365" width="130" height="20" fill="#2b2530"/><rect x="600" y="295" width="80" height="72" fill="#ffe38a"/><path d="M585 298h110l-55-65z" fill="#cf3f36"/><path d="M180 790h190l-40 55H220z" fill="#b5643c"/><path d="M270 780V620l95 140zM258 780V660l-65 100z" fill="#f5efe0"/>`) },
+  { name: 'Under the sea', src: svg(`<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#7a3fd0"/><stop offset="1" stop-color="#1d0b4a"/></linearGradient></defs><rect width="1000" height="1000" fill="url(#g)"/><path d="M180 0h130L180 900H-60zM520 0h90l90 900H480zM800 0h110l250 800H960z" fill="#fff" opacity=".08"/><path d="M0 880q250-90 500-10t500-30v160H0z" fill="#b06bd0"/><g stroke-linecap="round" fill="none" stroke-width="26"><path d="M130 900q-50-110 10-200t-10-170M200 900q40-90 0-160t20-130" stroke="#2e8b57"/><path d="M830 890V700M830 800l-75-75V650M830 770l80-70V620" stroke="#ef6f6c"/></g>${fish(400,330,1.5,'#ffa62b','#fff3d6')}${fish(730,500,-.9,'#f25f8a','#ffd1dc')}${fish(350,620,.75,'#ffe066','#3d5a80')}<g fill="none" stroke="#fff" stroke-width="5" opacity=".75"><circle cx="610" cy="250" r="22"/><circle cx="650" cy="175" r="14"/><circle cx="618" cy="115" r="9"/></g><path d="M500 905l20-45 20 45 48 5-36 32 11 47-43-25-43 25 11-47-36-32z" fill="#e4572e"/>`) }
 ];
 const B = window.BUNDLED;
-const PICTURES = B.pictures.length ? B.pictures : STARTERS;
+// One picture per level. Starter pictures fill in until there are four.
+const PICTURES = B.pictures.concat(STARTERS.slice(0, Math.max(0, 4 - B.pictures.length)));
 
 /* Storage: everything stays in this browser. Private browsing may block it, so failures are harmless. */
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('4matt.' + k); return v === null ? d : v; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('4matt.' + k, v); } catch (e) {} }
+  mem: {},
+  get(k, d) { let v = null; try { v = localStorage.getItem('4matt.' + k); } catch (e) {} if (v === null && k in this.mem) v = this.mem[k]; return v === null ? d : v; },
+  set(k, v) { this.mem[k] = String(v); try { localStorage.setItem('4matt.' + k, v); } catch (e) {} },
+  del(k) { delete this.mem[k]; try { localStorage.removeItem('4matt.' + k); } catch (e) {} },
+  json(k, d) { try { return JSON.parse(this.get(k, '')) || d; } catch (e) { return d; } }
 };
 let dbPromise;
 function db() {
@@ -175,7 +187,7 @@ function applySound() {
 /* Custom files */
 const SLOTS = {
   pic: { label: 'picName', clear: 'picClear', none: 'Using the pictures that come with the game.' },
-  music: { label: 'musicName', clear: 'musicClear', none: B.music ? 'Using the music that comes with the game.' : 'None yet.' },
+  music: { label: 'musicName', clear: 'musicClear', none: B.track ? 'Loading the song that comes with the game…' : 'None yet.' },
   win: { label: 'winName', clear: 'winClear', none: B.win ? 'Using the sound that comes with the game.' : 'Using the built-in chime.' }
 };
 function setCustom(slot, rec) {
@@ -224,7 +236,7 @@ async function chooseFile(slot, input) {
     const blob = slot === 'pic' ? await shrink(file) : file;
     const rec = { name: file.name, type: blob.type || 'audio/mpeg', data: await new Response(blob).arrayBuffer() };
     setCustom(slot, rec);
-    if (slot === 'pic') newGame();
+    if (slot === 'pic') { forget(MINE); goTo(stages().length - 1); }
     try { await files('readwrite', s => s.put(rec, slot)); }
     catch (e) { label.textContent = rec.name + ' (could not be saved, so it lasts until you close this page)'; }
   } catch (e) {
@@ -236,15 +248,49 @@ async function chooseFile(slot, input) {
 const WORDS = window.WORDS, ICONS = window.ICONS; // each word: [answer, icon, clue, extra hint]
 let game = 0, busy = false, solved = 0, total = 0, hints = 0, started = 0, ratio = 1;
 let queue = [], answer = '', letters = [], slots = [], locks = [];
-let picIndex = Math.floor(Math.random() * PICTURES.length);
-let level = Math.min(2, Math.max(0, parseInt(store.get('level', '0'), 10) || 0));
+let runName = '', stage = 0, level = 0, order = [], spent = 0; // stage: which picture; level: how hard its words are (0 to 2)
+const MINE = 'My own picture';
+
+/* Levels: solving a picture keeps it unlocked and opens the next one. */
+let done = store.json('done', []);
+const stages = () => custom.pic ? PICTURES.concat({ name: MINE, src: custom.pic.url }) : PICTURES;
+const isDone = i => !!stages()[i] && done.includes(stages()[i].name);
+const isOpen = i => i === 0 || stages()[i].name === MINE || isDone(i) || isDone(i - 1);
+const firstOpen = () => { const i = PICTURES.findIndex((p, n) => isOpen(n) && !isDone(n)); return i < 0 ? 0 : i; };
+function forget(name) { if (name === runName) queue = []; done = done.filter(n => n !== name); store.set('done', JSON.stringify(done)); store.del('run.' + name); }
+function drawLevels() {
+  const list = stages(), got = list.filter((_, i) => isDone(i)).length;
+  $('levels').replaceChildren(...list.map((p, i) => {
+    const b = document.createElement('button'), open = isOpen(i), n = p.name === MINE ? 'Mine' : String(i + 1);
+    b.type = 'button'; b.className = 'level'; b.disabled = !open;
+    if (isDone(i)) { const im = new Image(), t = document.createElement('b'); im.src = p.src; im.alt = ''; t.textContent = n; b.append(im, t); }
+    else if (open) { b.textContent = n; if (n === 'Mine') b.style.fontSize = '.95rem'; }
+    else b.innerHTML = LOCK;
+    b.setAttribute('aria-label', (n === 'Mine' ? 'My own picture' : 'Level ' + n) + (isDone(i) ? ', unlocked' : open ? '' : ', locked'));
+    b.setAttribute('aria-current', String(i === stage));
+    b.onclick = () => { if (i !== stage) goTo(i); };
+    return b;
+  }));
+  const cur = $('levels').children[stage], bar = $('progress');
+  if (cur) $('levels').scrollLeft = cur.offsetLeft - $('levels').offsetLeft - 120;
+  bar.firstChild.style.width = 100 * got / list.length + '%';
+  bar.setAttribute('aria-valuemax', list.length); bar.setAttribute('aria-valuenow', got);
+  return [got, list.length];
+}
+function goTo(i) { save(); stage = i; store.set('stage', stages()[i].name); newGame(); startMusic(); }
+const seconds = () => spent + (started ? Math.round((Date.now() - started) / 1000) : 0);
+function save() { // keep a half-finished level
+  const p = stages()[stage];
+  if (!p || !queue.length || solved >= total || !(solved || hints) || done.includes(runName)) return;
+  store.set('run.' + runName, JSON.stringify({ words: queue.map(w => w[0]), solved, hints, order, secs: seconds() }));
+}
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function say(extra) {
-  $('status').textContent = (extra ? extra + ' ' : '') + `${solved} of ${total} words solved` + (hints ? `, ${hints} ${hints === 1 ? 'hint' : 'hints'}` : '');
+  $('status').textContent = (extra ? extra + ' ' : stages()[stage].name === MINE ? '' : `Level ${stage + 1}: `) + `${solved} of ${total} words solved` + (hints ? `, ${hints} ${hints === 1 ? 'hint' : 'hints'}` : '');
 }
 function fit() {
   const done = !$('win').hidden;
-  const w = Math.min(document.querySelector('main').clientWidth - 8, 640), h = Math.max(190, window.innerHeight - (done ? 270 : 446));
+  const w = Math.min(document.querySelector('main').clientWidth - 8, 640), h = Math.max(190, window.innerHeight - (done ? 300 : 476));
   const bw = Math.min(w, h * ratio), b = $('board');
   b.style.width = Math.floor(bw) + 'px'; b.style.height = Math.floor(bw / ratio) + 'px';
 }
@@ -256,23 +302,39 @@ function deal(n) { // go through every word before repeating one, even between v
   store.set('seen.' + level, seen.concat(pick.map(w => w[0])).join(','));
   return pick;
 }
-async function newGame() {
+async function newGame(replay) {
   const id = ++game;
   winSound.pause();
-  const p = custom.pic ? { src: custom.pic.url } : PICTURES[picIndex % PICTURES.length];
+  queue = []; solved = total = hints = started = spent = 0; busy = true;
+  if (stage >= stages().length) stage = 0;
+  const p = stages()[stage];
+  level = p.name === MINE ? 1 : Math.min(2, stage); runName = p.name;
+  drawLevels();
   let img = null;
   try { img = await loadImage(p.src); } catch (e) {}
   if (id !== game) return;
   if (!img) { $('status').textContent = 'This picture could not be opened.'; return; }
   ratio = Math.min(1.5, Math.max(.7, (img.naturalWidth || 1) / (img.naturalHeight || 1)));
+  $('picture').src = p.src;
+  if (isDone(stage) && !replay && !store.get('run.' + p.name, '')) { // already solved: show it
+    $('tiles').replaceChildren(); $('status').textContent = '';
+    showPicture(p.name === MINE ? 'Your picture is unlocked.' : `Level ${stage + 1} is unlocked.`);
+    return;
+  }
   const [long, short, words] = LEVELS[level], wide = ratio > 1, cols = wide ? long : short, rows = wide ? short : long;
-  total = words; solved = hints = started = 0; queue = deal(words);
-  locks = Array.from({ length: cols * rows }, () => { const d = document.createElement('div'); d.className = 'tile'; d.innerHTML = LOCK; return d; });
+  total = words;
+  const run = store.json('run.' + p.name, null), old = run && Array.isArray(run.words) ? run.words.map(w => WORDS[level].find(x => x[0] === w)) : [];
+  if (run && old.length === total && old.every(Boolean) && run.solved < total && run.order.length === cols * rows) {
+    queue = old; solved = run.solved; hints = run.hints; spent = run.secs; order = run.order;
+  } else { queue = deal(words); order = shuffle(Array.from({ length: cols * rows }, (_, i) => i)); }
+  const cells = order.map(() => { const d = document.createElement('div'); d.className = 'tile'; d.innerHTML = LOCK; return d; });
+  locks = order.map(i => cells[i]);
+  locks.slice(0, solved * locks.length / total).forEach(t => t.classList.add('gone'));
   const tiles = $('tiles');
   tiles.style.gridTemplate = `repeat(${rows},minmax(0,1fr)) / repeat(${cols},minmax(0,1fr))`;
-  tiles.replaceChildren(...locks); shuffle(locks);
+  tiles.replaceChildren(...cells);
   $('board').classList.remove('done');
-  $('picture').src = p.src; $('picture').alt = 'Hidden picture';
+  $('picture').alt = 'Hidden picture';
   $('win').hidden = true; $('puzzle').hidden = false;
   fit(); say(); nextWord();
 }
@@ -319,7 +381,12 @@ function check() {
   if (right) {
     const share = locks.length / total;
     locks.slice(solved * share, (solved + 1) * share).forEach(t => t.classList.add('gone'));
-    solved++; $('slots').classList.add('right'); fx.match(); say('Yes!');
+    solved++; save();
+    if (solved === total) { // recorded at once, so closing the page now loses nothing
+      if (!done.includes(runName)) done.push(runName);
+      store.set('done', JSON.stringify(done)); store.del('run.' + runName);
+    }
+    $('slots').classList.add('right'); fx.match(); say('Yes!');
   } else { $('slots').classList.add('miss'); fx.miss(); say('Not quite.'); }
   setTimeout(() => {
     if (id !== game) return;
@@ -330,7 +397,7 @@ function check() {
 }
 function hint() { // the first hint is another clue; after that, keep the correct beginning and add the next correct letter
   if (busy) return;
-  begin(); hints++;
+  begin(); hints++; save();
   if ($('extra').hidden) { $('extra').hidden = false; fx.flip(); say(); return; }
   let n = 0; while (n < answer.length && slots[n].l && slots[n].l.ch === answer[n]) n++;
   slots.slice(n).forEach(s => { if (s.l) { s.l.used = false; s.l = null; } });
@@ -342,17 +409,20 @@ function mixLetters() {
   $('pool').append(...shuffle(letters.map(l => l.b)));
 }
 function win() {
-  const secs = Math.max(1, Math.round((Date.now() - started) / 1000));
+  const secs = Math.max(1, seconds());
   const time = secs < 60 ? `${secs} ${secs === 1 ? 'second' : 'seconds'}` : `${Math.floor(secs / 60)} min ${secs % 60} s`;
-  const p = custom.pic ? null : PICTURES[picIndex % PICTURES.length];
-  $('board').classList.add('done');
-  $('picture').alt = p && p.name ? p.name : 'The unlocked picture';
-  $('winText').textContent = `Picture unlocked in ${time}, ${hints ? hints + (hints === 1 ? ' hint' : ' hints') : 'no hints'}!`;
-  $('next').textContent = custom.pic || PICTURES.length < 2 ? 'Play again' : 'Play the next picture';
-  $('puzzle').hidden = true; $('win').hidden = false; fit();
+  showPicture(`Picture unlocked in ${time}, ${hints ? hints + (hints === 1 ? ' hint' : ' hints') : 'no hints'}!`);
   if (!muted) {
     if (winSound.getAttribute('src')) { music.pause(); winSound.currentTime = 0; play(winSound); } else fx.win();
   }
+}
+function showPicture(text) {
+  const [got, all] = drawLevels(), next = stage + 1 < PICTURES.length;
+  $('board').classList.add('done');
+  $('picture').alt = stages()[stage].name;
+  $('winText').textContent = text + (got === all ? ' You have unlocked every picture!' : ` ${got} of ${all} pictures unlocked.`);
+  $('next').hidden = !next; $('next').textContent = `Go to level ${stage + 2}`;
+  $('puzzle').hidden = true; $('win').hidden = false; fit();
 }
 
 /* Controls */
@@ -365,22 +435,26 @@ document.addEventListener('keydown', e => {
   else if (/^[a-z]$/i.test(e.key)) place(letters.find(l => !l.used && l.ch === e.key.toUpperCase()));
 });
 winSound.onended = startMusic;
-$('level').value = level;
-$('level').onchange = e => { level = +e.target.value; store.set('level', level); newGame(); };
-$('restart').onclick = () => { newGame(); startMusic(); };
-$('next').onclick = () => { picIndex++; newGame(); startMusic(); };
+const replay = () => { wantMusic = true; store.del('run.' + stages()[stage].name); newGame(true); startMusic(); window.scrollTo(0, 0); };
+$('restart').onclick = replay;
+$('again').onclick = replay;
+$('next').onclick = () => { goTo(stage + 1); };
+$('reset').onclick = () => {
+  if (!confirm('Lock every picture again and start from level 1?')) return;
+  queue = []; stages().forEach(p => forget(p.name)); goTo(0); window.scrollTo(0, 0);
+};
 $('mute').onclick = () => { muted = !muted; store.set('muted', muted ? '1' : '0'); wake(); applySound(); };
 document.querySelectorAll('[data-pick]').forEach(b => { b.onclick = () => { wake(); $(b.dataset.pick).click(); }; });
 [['picFile', 'pic'], ['musicFile', 'music'], ['winFile', 'win']].forEach(([id, slot]) => { $(id).onchange = e => chooseFile(slot, e.target); });
 Object.keys(SLOTS).forEach(slot => {
   $(SLOTS[slot].clear).onclick = async () => {
-    setCustom(slot, null); if (slot === 'pic') newGame();
+    setCustom(slot, null); if (slot === 'pic') { forget(MINE); goTo(firstOpen()); }
     try { await files('readwrite', s => s.delete(slot)); } catch (e) {}
   };
 });
 $('logout').onclick = () => { try { sessionStorage.removeItem('4matt.key'); } catch (e) {} location.reload(); };
 window.addEventListener('resize', fit);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { music.pause(); winSound.pause(); } else startMusic(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); music.pause(); winSound.pause(); } else startMusic(); });
 
 (async () => {
   applySound();
@@ -389,8 +463,25 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { mus
     try { rec = await files('readonly', s => s.get(slot)); } catch (e) {}
     setCustom(slot, rec || null);
   }
+  const at = stages().findIndex(p => p.name === store.get('stage', ''));
+  stage = at >= 0 && isOpen(at) ? at : firstOpen();
   newGame();
+  loadTrack();
 })();
+async function loadTrack() { // the song is its own encrypted file, so it does not slow down logging in
+  if (!B.track) return;
+  try {
+    const bytes = new Uint8Array(await (await fetch(B.track.file).then(r => { if (!r.ok) throw new Error('missing'); return r; })).arrayBuffer());
+    const raw = Uint8Array.from(atob(window.GAMEKEY), c => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    const song = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.subarray(0, 12) }, key, bytes.subarray(12));
+    B.music = URL.createObjectURL(new Blob([song], { type: B.track.type }));
+    SLOTS.music.none = `${B.track.name} (comes with the game)`;
+  } catch (e) { SLOTS.music.none = 'The song could not be loaded. Refresh the page to try again.'; }
+  if (custom.music) return;
+  $('musicName').textContent = SLOTS.music.none;
+  if (B.music) { music.src = B.music; startMusic(); }
+}
 })();
 </script>
 </body>

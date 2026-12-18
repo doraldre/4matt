@@ -52,7 +52,8 @@ async function findKey(raw) {
   throw new Error('no match');
 }
 async function unlock(raw) {
-  return new TextDecoder().decode(await open1(raw, LOCKED));
+  var html = new TextDecoder().decode(await open1(raw, LOCKED));
+  return html.replace('/*__KEY__*/null', JSON.stringify(btoa(String.fromCharCode.apply(null, raw)))); // the song needs the same key
 }
 // document.write only replaces the page once loading has finished; before that it would add to it.
 function show(html) {

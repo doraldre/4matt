@@ -1,6 +1,6 @@
 // Encrypts the game into docs/index.html. Run: node build.mjs
-import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
-import { webcrypto as crypto, randomInt } from 'node:crypto';
+import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { webcrypto as crypto, randomInt, createHash } from 'node:crypto';
 import { extname, join, parse } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -30,7 +30,23 @@ function media(folder, kind) {
   });
 }
 const first = list => (list[0] ? list[0].src : null);
-const bundled = { pictures: media('pictures', 'image'), music: first(media('music', 'audio')), win: first(media('win', 'audio')) };
+const master = crypto.getRandomValues(new Uint8Array(32)); // encrypts the game and the song
+async function seal(raw, bytes) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt']);
+  return { iv, data: Buffer.from(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes)) };
+}
+mkdirSync(at('docs'), { recursive: true });
+readdirSync(at('docs')).filter(f => /^song-[0-9a-f]+\.bin$/.test(f)).forEach(f => rmSync(at('docs', f)));
+const bundled = { pictures: media('pictures', 'image'), music: null, win: first(media('win', 'audio')), track: null };
+const song = readdirSync(at('media', 'music')).sort().find(f => (TYPES[extname(f).toLowerCase()] || '').startsWith('audio'));
+if (song) {
+  const box = await seal(master, readFileSync(at('media', 'music', song))), out = Buffer.concat([box.iv, box.data]);
+  const file = `song-${createHash('sha256').update(out).digest('hex').slice(0, 12)}.bin`;
+  writeFileSync(at('docs', file), out);
+  bundled.track = { file, type: TYPES[extname(song).toLowerCase()], name: parse(song).name };
+  console.log(`Built docs/${file} (${(out.length / 1048576).toFixed(2)} MB song)`);
+}
 
 function fill(file, marker, value, html = readFileSync(at('src', file), 'utf8')) {
   const parts = html.split(marker);
@@ -49,21 +65,16 @@ game = fill('game.html', '/*__WORDS__*/[]', words, game);
 
 // A random key encrypts the game. Each login then encrypts its own copy of that key.
 const salt = crypto.getRandomValues(new Uint8Array(16)), iterations = 2000000;
-async function lock(raw, bytes) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt']);
-  return { iv: b64(iv), data: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes)) };
-}
+async function lock(raw, bytes) { const { iv, data } = await seal(raw, bytes); return { iv: b64(iv), data: b64(data) }; }
 async function derive({ username, password }) {
   const secret = new TextEncoder().encode(JSON.stringify([clean(username), password.normalize('NFKC')]));
   const base = await crypto.subtle.importKey('raw', secret, 'PBKDF2', false, ['deriveBits']);
   return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, base, 256);
 }
-const master = crypto.getRandomValues(new Uint8Array(32)), keys = [];
+const keys = [];
 for (const u of users) keys.push(await lock(await derive(u), master));
 const locked = { salt: b64(salt), iterations, keys, ...(await lock(master, new TextEncoder().encode(game))) };
 
-mkdirSync(at('docs'), { recursive: true });
 const page = fill('login.html', '/*__LOCKED__*/null', locked);
 writeFileSync(at('docs', 'index.html'), page);
 writeFileSync(at('docs', '.nojekyll'), '');
