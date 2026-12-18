@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#12323a">
+<meta name="theme-color" content="#14062b">
 <title>Unlock the picture</title>
 <style>
-:root { --ink:#f5efe0; --dim:#a9c0bf; --bg:#12323a; --panel:#1b444d; --line:#31606a; --brass:#e9b44c; --brass-dark:#b9822a; }
+:root { --ink:#fbeeff; --dim:#cdb3e6; --bg:#14062b; --panel:#2c1152; --line:#7a3fb8; --brass:#d978f5; --brass-dark:#a63fd6; }
 * { box-sizing:border-box; }
 html { -webkit-text-size-adjust:100%; }
 body { margin:0; min-height:100vh; min-height:100dvh; background:var(--bg); color:var(--ink);
@@ -18,25 +18,29 @@ header { width:100%; display:flex; align-items:center; justify-content:space-bet
 h1 { font-size:clamp(1.25rem,5.5vw,1.9rem); line-height:1.1; margin:0; letter-spacing:-.01em; }
 button, select { font:inherit; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:10px; min-height:44px; padding:8px 14px; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 button:focus-visible, select:focus-visible, summary:focus-visible { outline:3px solid var(--brass); outline-offset:2px; }
-button.primary { background:var(--brass); border-color:var(--brass); color:#2b1c00; font-weight:700; }
+button.primary { background:var(--brass); border-color:var(--brass); color:#22063a; font-weight:700; }
 .row { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; align-items:center; }
 #status { margin:0; color:var(--dim); text-align:center; font-variant-numeric:tabular-nums; min-height:1.45em; }
-#board { position:relative; border-radius:12px; overflow:hidden; background:#0b2228; box-shadow:0 0 0 4px var(--brass-dark),0 14px 34px rgba(0,0,0,.4); }
+#board { position:relative; border-radius:12px; overflow:hidden; background:#0d0420; box-shadow:0 0 0 3px var(--brass),0 0 26px rgba(217,120,245,.55); }
 #picture { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; -webkit-user-select:none; user-select:none; }
 #tiles { position:absolute; inset:0; display:grid; }
 #board.done #tiles { display:none; }
-.tile { border:1px solid #0b2228; background:var(--brass); display:grid; place-items:center; overflow:hidden; transition:opacity .6s,transform .6s; }
-.tile:nth-child(even) { background:#dfa63a; }
-.tile svg { width:34%; max-height:70%; fill:#2b1c00; opacity:.65; }
+.tile { border:1px solid #0d0420; background:var(--brass); display:grid; place-items:center; overflow:hidden; transition:opacity .6s,transform .6s; }
+.tile:nth-child(even) { background:#c45fe6; }
+.tile svg { width:34%; max-height:70%; fill:#22063a; opacity:.7; }
 .tile.gone { opacity:0; transform:scale(.55); }
 #puzzle { width:100%; max-width:460px; display:grid; gap:10px; }
-#clue { margin:0; min-height:2.6em; display:grid; place-items:center; text-align:center; font-size:1.1rem; line-height:1.3; text-wrap:balance; }
+#riddle { display:grid; grid-template-columns:76px 1fr; gap:12px; align-items:center; min-height:88px; }
+#icon { width:76px; height:76px; border-radius:12px; border:2px solid var(--brass); box-shadow:0 0 12px rgba(217,120,245,.6); display:block; }
+#clue, #extra { margin:0; line-height:1.3; text-wrap:balance; }
+#clue { font-size:1.05rem; font-weight:600; }
+#extra { color:var(--dim); margin-top:4px; }
 .letters { display:flex; justify-content:center; gap:5px; }
 .letter, .slot { flex:0 1 50px; min-width:0; height:50px; padding:0; font-size:1.45rem; font-weight:700; line-height:1; user-select:none; -webkit-user-select:none; }
-.letter { background:var(--brass); border-color:var(--brass-dark); color:#2b1c00; }
+.letter { background:var(--brass); border-color:var(--brass-dark); color:#22063a; }
 .letter.used { opacity:.18; cursor:default; }
-.slot { background:transparent; border:2px dashed #5b8791; }
-.slot.full { background:var(--ink); border:2px solid var(--ink); color:#12262b; }
+.slot { background:transparent; border:2px dashed #9a6bc9; }
+.slot.full { background:var(--ink); border:2px solid var(--ink); color:#22063a; }
 .right .slot { background:#8fd6a2; border-color:#8fd6a2; }
 .letters.miss { animation:shake .35s; }
 .miss .slot { background:#ffc9b8; border-color:#ffc9b8; }
@@ -69,7 +73,7 @@ input[type=file] { display:none; }
   <p id="status" role="status"></p>
   <div id="board"><img id="picture" alt="" draggable="false"><div id="tiles" aria-hidden="true"></div></div>
   <section id="puzzle" aria-label="Unscramble the word">
-    <p id="clue" aria-live="polite"></p>
+    <div id="riddle"><img id="icon" alt=""><div aria-live="polite"><p id="clue"></p><p id="extra" hidden></p></div></div>
     <div id="slots" class="letters"></div>
     <div id="pool" class="letters"></div>
     <div class="row"><button id="mix" type="button">Shuffle</button><button id="clear" type="button">Clear</button><button id="hint" type="button">Hint</button></div>
@@ -96,7 +100,8 @@ input[type=file] { display:none; }
     <button type="button" id="logout">Log out</button>
   </details>
 </main>
-<script>window.BUNDLED = /*__MEDIA__*/{"pictures":[],"music":null,"win":null};</script>
+<script>window.ICONS = /*__ICONS__*/{}; window.WORDS = /*__WORDS__*/[];
+window.BUNDLED = /*__MEDIA__*/{"pictures":[],"music":null,"win":null};</script>
 <script>
 (function () {
 'use strict';
@@ -228,28 +233,7 @@ async function chooseFile(slot, input) {
 }
 
 /* Game: unscramble words; every solved word removes a share of the locks. */
-const WORDS = [[
-  ['MOON','It glows at night, but the light is borrowed from the sun.'],['FROG','It starts life as a tadpole.'],['CAKE','You blow out candles on it.'],
-  ['DRUM','The harder you hit it, the louder it sings.'],['KITE','It flies, but only while you hold its string.'],['FISH','It is always in school but never does homework.'],
-  ['SNOW','It falls in winter and never gets hurt.'],['LION','The king with a mane instead of a crown.'],['BOOK','It has a spine but no bones.'],
-  ['DUCK','It carries its own bill everywhere.'],['BREAD','It becomes toast.'],['CLOUD','It cries without any eyes.'],['TRAIN','It always stays on track.'],
-  ['HOUSE','It wears its roof like a hat.'],['APPLE','One a day keeps the doctor away.'],['PIZZA','A round meal in a square box, cut into triangles.'],
-  ['TIGER','The biggest cat with stripes.'],['ZEBRA','It looks like a horse in striped pajamas.'],['OCEAN','It waves but never says hello.'],['CHAIR','It has four legs but cannot walk.']
-],[
-  ['GARDEN','It has beds, but nobody sleeps in them.'],['PLANET','You are standing on one right now.'],['GUITAR','It has a neck and a body, and it sings when you pluck it.'],
-  ['CASTLE','You can build one from stone or from sand.'],['PIRATE','A sailor who loves gold that belongs to others.'],['ROCKET','It needs a countdown before it leaves.'],
-  ['JUNGLE','Tarzan calls it home.'],['WINTER','The season when trees wear the least and you wear the most.'],['CANDLE','Tall when it is young, short when it is old.'],
-  ['BRIDGE','It crosses the river without getting wet.'],['MONKEY','It would swing by for a banana.'],['PICNIC','A meal on a blanket. Ants are never invited.'],
-  ['DRAGON','It never needs matches to light a fire.'],['ISLAND','Land with water on every side.'],['PENCIL','It gets shorter the more it writes.'],
-  ['SILVER','The medal for second place.'],['TUNNEL','A way through a mountain without climbing it.'],['SHADOW','It follows you all day and disappears in the dark.']
-],[
-  ['RAINBOW','It needs both sun and rain to show its colors.'],['DOLPHIN','It lives in the sea but has to come up for air.'],['VOLCANO','A mountain with a very bad temper.'],
-  ['MYSTERY','A detective cannot resist one.'],['COMPASS','It always knows where north is.'],['PENGUIN','A bird dressed for a formal dinner that cannot fly there.'],
-  ['LIBRARY','It has thousands of stories, even with only one floor.'],['PYRAMID','A pointed home for a pharaoh who is not coming out.'],['THUNDER','You hear it after you see the flash.'],
-  ['TREASURE','X marks its spot.'],['ELEPHANT','It never forgets, and it always packs a trunk.'],['SANDWICH','Lunch held between two slices.'],['UMBRELLA','It goes up when the rain comes down.'],
-  ['SKELETON','You have one inside you right now.'],['DINOSAUR','It ruled the Earth, and now it fills museums.'],['MOUNTAIN','It has a foot and a peak, but no legs.'],
-  ['BIRTHDAY','It comes once a year and makes you older.'],['SUNSHINE','The best part of a cloudless day.']
-]];
+const WORDS = window.WORDS, ICONS = window.ICONS; // each word: [answer, icon, clue, extra hint]
 let game = 0, busy = false, solved = 0, total = 0, hints = 0, started = 0, ratio = 1;
 let queue = [], answer = '', letters = [], slots = [], locks = [];
 let picIndex = Math.floor(Math.random() * PICTURES.length);
@@ -260,7 +244,7 @@ function say(extra) {
 }
 function fit() {
   const done = !$('win').hidden;
-  const w = Math.min(document.querySelector('main').clientWidth - 8, 640), h = Math.max(190, window.innerHeight - (done ? 270 : 410));
+  const w = Math.min(document.querySelector('main').clientWidth - 8, 640), h = Math.max(190, window.innerHeight - (done ? 270 : 446));
   const bw = Math.min(w, h * ratio), b = $('board');
   b.style.width = Math.floor(bw) + 'px'; b.style.height = Math.floor(bw / ratio) + 'px';
 }
@@ -293,9 +277,11 @@ async function newGame() {
   fit(); say(); nextWord();
 }
 function nextWord() {
-  let clue; [answer, clue] = queue[solved];
+  let icon, clue, extra; [answer, icon, clue, extra] = queue[solved];
   let mix; do { mix = shuffle(answer.split('')); } while (mix.join('') === answer);
   busy = false; $('clue').textContent = clue;
+  $('icon').src = ICONS[icon]; $('icon').alt = 'Picture clue: ' + icon;
+  $('extra').textContent = extra; $('extra').hidden = true;
   slots = answer.split('').map((_, i) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'slot'; b.onclick = () => takeBack(i);
     return { b, l: null };
@@ -342,9 +328,10 @@ function check() {
     else win();
   }, right ? 900 : 700);
 }
-function hint() { // keep the correct beginning, then add the next correct letter
+function hint() { // the first hint is another clue; after that, keep the correct beginning and add the next correct letter
   if (busy) return;
   begin(); hints++;
+  if ($('extra').hidden) { $('extra').hidden = false; fx.flip(); say(); return; }
   let n = 0; while (n < answer.length && slots[n].l && slots[n].l.ch === answer[n]) n++;
   slots.slice(n).forEach(s => { if (s.l) { s.l.used = false; s.l = null; } });
   const l = letters.find(x => !x.used && x.ch === answer[n]);
@@ -361,7 +348,7 @@ function win() {
   $('board').classList.add('done');
   $('picture').alt = p && p.name ? p.name : 'The unlocked picture';
   $('winText').textContent = `Picture unlocked in ${time}, ${hints ? hints + (hints === 1 ? ' hint' : ' hints') : 'no hints'}!`;
-  $('next').textContent = custom.pic ? 'Play again' : 'Play the next picture';
+  $('next').textContent = custom.pic || PICTURES.length < 2 ? 'Play again' : 'Play the next picture';
   $('puzzle').hidden = true; $('win').hidden = false; fit();
   if (!muted) {
     if (winSound.getAttribute('src')) { music.pause(); winSound.currentTime = 0; play(winSound); } else fx.win();

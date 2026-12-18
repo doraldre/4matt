@@ -32,12 +32,20 @@ function media(folder, kind) {
 const first = list => (list[0] ? list[0].src : null);
 const bundled = { pictures: media('pictures', 'image'), music: first(media('music', 'audio')), win: first(media('win', 'audio')) };
 
-function fill(file, marker, value) {
-  const html = readFileSync(at('src', file), 'utf8'), parts = html.split(marker);
+function fill(file, marker, value, html = readFileSync(at('src', file), 'utf8')) {
+  const parts = html.split(marker);
   if (parts.length !== 2) throw new Error(`Marker missing in src/${file}`);
   return parts.join(JSON.stringify(value).replace(/</g, '\\u003c'));
 }
-const game = fill('game.html', '/*__MEDIA__*/{"pictures":[],"music":null,"win":null}', bundled);
+const words = JSON.parse(readFileSync(at('src', 'words.json'), 'utf8'));
+const icons = Object.fromEntries(readdirSync(at('src', 'icons')).map(f => [parse(f).name, `data:image/webp;base64,${b64(readFileSync(at('src', 'icons', f)))}`]));
+words.forEach((list, i) => {
+  if (list.length < 4 + i) throw new Error(`words.json: level ${i + 1} needs at least ${4 + i} words.`);
+  for (const [word, icon, clue, hint] of list) if (!/^[A-Z]{2,8}$/.test(word) || new Set(word).size < 2 || !icons[icon] || !clue || !hint) throw new Error(`words.json: check the entry for ${word}.`);
+});
+let game = fill('game.html', '/*__MEDIA__*/{"pictures":[],"music":null,"win":null}', bundled);
+game = fill('game.html', '/*__ICONS__*/{}', icons, game);
+game = fill('game.html', '/*__WORDS__*/[]', words, game);
 
 // A random key encrypts the game. Each login then encrypts its own copy of that key.
 const salt = crypto.getRandomValues(new Uint8Array(16)), iterations = 2000000;

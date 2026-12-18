@@ -34,7 +34,7 @@ Players can also choose a picture and audio under "Pictures and audio" in the ga
 
 ## Change the words
 
-Edit the `WORDS` lists in `src/game.html` (easy, medium, hard) and build again. Each entry is a word of up to 8 capital letters and its clue.
+Edit `src/words.json` (three lists: easy, medium, hard) and build again. Each entry is a word of up to 8 capital letters, the name of a picture clue from `src/icons`, a clue, and an extra hint shown the first time the player taps Hint.
 
 ## How the login works
 
