@@ -1,40 +1,44 @@
-[[
-["MOON","moon","It glows all night with light it borrowed from the sun.","Look up, in the corner of the sky."],
-["PALM","palm","You can find one on a beach or in your hand.","A tree that loves warm weather."],
-["ROSE","rose","It gives you flowers and thorns at the same time.","A dozen of these says I love you."],
-["NEON","heart","A gas that turns a sign into a glow.","It lights up the hearts in the sky."],
-["LOVE","hand","This hand says it without a sound.","Four letters, and one very big feeling."],
-["ROCK","hand","It can be a stone or a kind of music.","It comes before roll."],
-["FIRE","candles","It eats and grows, but water ends it.","Every candle wears a little of it on top."],
-["HEART","heart","It beats all day and never wins a fight.","The shape floating in the sky."],
-["TRAIN","train","It is always on track.","It glides past the city at night."],
-["NIGHT","moon","It falls every evening and never gets hurt.","The opposite of day."],
-["FLAME","candles","It dances on a wick.","Blow, and it disappears."],
-["MUSIC","guitar","You can hear it and feel it, but never hold it.","It comes out of a guitar."]
-],[
-["GUITAR","guitar","It has a neck and a body, and it sings when you pluck it.","Six strings."],
-["CANDLE","candles","Tall when it is young, short when it is old.","Made of wax."],
-["PURPLE","rose","Mix red and blue to get it.","The color of almost everything here."],
-["HEARTS","hearts","Cards have thirteen of these. Lovers have two.","A red suit in a deck of cards."],
-["FINGER","hand","It wears the ring.","You have ten, if you count the thumbs."],
-["STRING","guitar","Tie it, pull it, or tune it.","A guitar has six of them."],
-["TRAVEL","train","You do it to see the world.","What people do by train or plane."],
-["PETALS","rose","She loves me, she loves me not. You are pulling these.","The soft parts of a rose."],
-["TICKET","train","You need one before you get on board.","The conductor asks to see it."],
-["COUPLE","hearts","Two people, one word.","Two hearts side by side."],
-["ISLAND","palm","Land with water on every side.","Palm trees, sand, and nowhere to drive."],
-["ROCKET","moon","The fastest way to get to the moon.","It starts with a countdown."]
-],[
-["LANTERN","lantern","It carries a flame and keeps it safe from the wind.","A lamp with a handle."],
-["ROMANCE","hearts","It often starts with candles and dinner.","A love story, in one word."],
-["RAILWAY","train","A road made only of iron and wood.","Trains cannot go anywhere without it."],
-["CONCERT","guitar","A crowd, a stage, and a very loud night.","You go there to hear live music."],
-["BOUQUET","rose","The bride throws it.","A bunch of flowers."],
-["COCONUT","palm","It has milk but never saw a cow.","It falls from a palm tree."],
-["EVENING","moon","It arrives after the afternoon.","Good ___, said when the sun goes down."],
-["MIDNIGHT","moon","Cinderella had to be home by then.","Twelve, but not noon."],
-["ROCKSTAR","hand","Famous, loud, and up all night.","The person on stage making this sign."],
-["TROPICAL","palm","Warm, green, and near the equator.","A word for hot places with palm trees."],
-["ACOUSTIC","guitar","A guitar that needs no plug.","The opposite of electric."],
-["BIRTHDAY","candles","You make a wish, then you blow.","It comes once a year, with cake."]
-]]
+[
+[
+["MOON", "moon", "It glows all night with light it borrowed from the sun.", "Look up, in the corner of the sky."],
+["PALM", "palm", "You can find one on a beach or in your hand.", "A tree that loves warm weather."],
+["ROSE", "rose", "It gives you flowers and thorns at the same time.", "A dozen of these says I love you."],
+["NEON", "heart", "A gas that turns a sign into a glow.", "It lights up the hearts in the sky."],
+["LOVE", "hand", "This hand says it without a sound.", "Four letters, and one very big feeling."],
+["ROCK", "hand", "It can be a stone or a kind of music.", "It comes before roll."],
+["FIRE", "candles", "It eats and grows, but water ends it.", "Every candle wears a little of it on top."],
+["HEART", "heart", "It beats all day and never wins a fight.", "The shape floating in the sky."],
+["TRAIN", "train", "It is always on track.", "It glides past the city at night."],
+["NIGHT", "moon", "It falls every evening and never gets hurt.", "The opposite of day."],
+["FLAME", "candles", "It dances on a wick.", "Blow, and it disappears."],
+["MUSIC", "guitar", "You can hear it and feel it, but never hold it.", "It comes out of a guitar."]
+],
+[
+["SUMMER", "sun", "The season that school kids count down to.", "It comes after spring."],
+["SUNSET", "sun", "It ends every day in color, and it never costs a cent.", "Look west in the evening."],
+["SHADES", "sunglasses", "Wear them on your eyes, or on top of your head.", "A cool word for sunglasses."],
+["LENSES", "sunglasses", "You look through them, not at them.", "Every pair of glasses has two."],
+["POCKET", "jeans", "It can be empty and still have something in it: a hole.", "Where your keys and phone ride."],
+["ZIPPER", "jeans", "It has many teeth but never bites.", "It goes up and down on your jeans."],
+["HANDLE", "bag", "Every bag has one so you can take it along.", "The part you hold."],
+["WALLET", "bag", "It gets thinner every time you go shopping.", "It keeps your cash and cards."],
+["GARDEN", "flower", "It has beds, but nobody sleeps in them.", "Flowers grow here."],
+["BREEZE", "palmtree", "You cannot see it, but the palm leaves wave at it.", "A soft, light wind."],
+["ISLAND", "palmtree", "Land with water on every side.", "You need a boat or a bridge to get there."],
+["RIPPLE", "lake", "Drop a stone in the lake and you will make one.", "A tiny wave that keeps spreading."]
+],
+[
+["LANTERN", "lantern", "It carries a flame and keeps it safe from the wind.", "A lamp with a handle."],
+["ROMANCE", "hearts", "It often starts with candles and dinner.", "A love story, in one word."],
+["RAILWAY", "train", "A road made only of iron and wood.", "Trains cannot go anywhere without it."],
+["CONCERT", "guitar", "A crowd, a stage, and a very loud night.", "You go there to hear live music."],
+["BOUQUET", "rose", "The bride throws it.", "A bunch of flowers."],
+["COCONUT", "palm", "It has milk but never saw a cow.", "It falls from a palm tree."],
+["EVENING", "moon", "It arrives after the afternoon.", "Good ___, said when the sun goes down."],
+["MIDNIGHT", "moon", "Cinderella had to be home by then.", "Twelve, but not noon."],
+["ROCKSTAR", "hand", "Famous, loud, and up all night.", "The person on stage making this sign."],
+["TROPICAL", "palm", "Warm, green, and near the equator.", "A word for hot places with palm trees."],
+["ACOUSTIC", "guitar", "A guitar that needs no plug.", "The opposite of electric."],
+["BIRTHDAY", "candles", "You make a wish, then you blow.", "It comes once a year, with cake."]
+]
+]

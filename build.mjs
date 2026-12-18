@@ -54,7 +54,7 @@ function fill(file, marker, value, html = readFileSync(at('src', file), 'utf8'))
   return parts.join(JSON.stringify(value).replace(/</g, '\\u003c'));
 }
 const words = JSON.parse(readFileSync(at('src', 'words.json'), 'utf8'));
-const icons = Object.fromEntries(readdirSync(at('src', 'icons')).map(f => [parse(f).name, `data:image/webp;base64,${b64(readFileSync(at('src', 'icons', f)))}`]));
+const icons = Object.fromEntries(readdirSync(at('src', 'icons')).map(f => [parse(f).name, `data:${TYPES[extname(f)]};base64,${b64(readFileSync(at('src', 'icons', f)))}`]));
 words.forEach((list, i) => {
   if (list.length < 4 + i) throw new Error(`words.json: level ${i + 1} needs at least ${4 + i} words.`);
   for (const [word, icon, clue, hint] of list) if (!/^[A-Z]{2,8}$/.test(word) || new Set(word).size < 2 || !icons[icon] || !clue || !hint) throw new Error(`words.json: check the entry for ${word}.`);

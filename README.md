@@ -24,13 +24,17 @@ Put files in these folders and build again:
 
 | Folder | What it does | Files |
 | --- | --- | --- |
-| `media/pictures` | One level per picture, in file name order. Starter pictures fill in until there are four levels | JPG, PNG, WebP, GIF, SVG |
+| `media/pictures` | One level per picture, in file name order. Without any, the starter pictures are used | JPG, PNG, WebP, GIF, SVG |
 | `media/music` | Loops during play (first file only) | MP3, M4A, AAC, WAV |
 | `media/win` | Plays when the picture unlocks (first file only) | MP3, M4A, AAC, WAV |
 
 The originals are ignored by Git. Only the encrypted copies in `docs` are committed, so keep your own copies.
 
 Players can also choose a picture and audio under "Pictures and audio" in the game. Those stay on their own device.
+
+## Change the colors
+
+Each level has its own color theme. `THEMES` in `src/game.html` lists them in level order, and the colors are at the top of that file.
 
 ## Change the words
 
