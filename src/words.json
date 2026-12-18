@@ -21,11 +21,11 @@
 ["POCKET", "jeans", "It can be empty and still have something in it: a hole.", "Where your keys and phone ride."],
 ["ZIPPER", "jeans", "It has many teeth but never bites.", "It goes up and down on your jeans."],
 ["HANDLE", "bag", "Every bag has one so you can take it along.", "The part you hold."],
-["WALLET", "bag", "It gets thinner every time you go shopping.", "It keeps your cash and cards."],
-["GARDEN", "flower", "It has beds, but nobody sleeps in them.", "Flowers grow here."],
 ["BREEZE", "palmtree", "You cannot see it, but the palm leaves wave at it.", "A soft, light wind."],
-["ISLAND", "palmtree", "Land with water on every side.", "You need a boat or a bridge to get there."],
-["RIPPLE", "lake", "Drop a stone in the lake and you will make one.", "A tiny wave that keeps spreading."]
+["ORANGE", "orange", "A fruit and a color, and almost nothing rhymes with it.", "Florida is famous for its juice."],
+["SPLASH", "fountain", "The sound water makes when it lands.", "Stand too close to the fountain and you will hear it."],
+["TOWERS", "towers", "They stand all day and never need to sit.", "The tallest things downtown."],
+["CIRCLE", "wheel", "It has no corners and no end.", "The shape of the big wheel."]
 ],
 [
 ["LANTERN", "lantern", "It carries a flame and keeps it safe from the wind.", "A lamp with a handle."],
