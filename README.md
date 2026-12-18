@@ -10,9 +10,13 @@ Needs [Node.js](https://nodejs.org) 20 or newer. There is nothing to install.
 
 The finished site is `docs/index.html`. Edit the files in `src/`, not that one.
 
-## Change the login
+## Change or add logins
 
-Edit `credentials.json` and build again. The first build makes this file for you with a random password; you can also copy `credentials.example.json`. It is ignored by Git, so it never reaches GitHub.
+Edit the `users` list in `credentials.json` and build again. Each person can have their own username and password. The first build makes this file for you with a random password; you can also copy `credentials.example.json`. It is ignored by Git, so it never reaches GitHub.
+
+The `SITE_LOGINS` GitHub Actions secret holds a backup of `credentials.json` for use by a future automatic build. GitHub never shows a secret's value again, so keep your own copy too. Update it with:
+
+    gh secret set SITE_LOGINS < credentials.json
 
 ## Add pictures and audio for everyone
 
@@ -30,6 +34,6 @@ Players can also choose a picture and audio under "Pictures and audio" in the ga
 
 ## How the login works
 
-There is no server. The game, pictures and audio are encrypted (AES-256-GCM), and the username and password are the key (PBKDF2, 600,000 rounds). Anyone can download the locked page and guess passwords offline, so use a long one. There is one shared login. Changing it does not lock copies of older versions, including those in Git history.
+There is no server. The game, pictures and audio are encrypted (AES-256-GCM), with a random key. Each login unlocks its own encrypted copy of that key (PBKDF2, 2,000,000 rounds), and no usernames or passwords are in the page. Anyone can download the locked page and guess passwords offline, so use a long one. Changing or removing a login does not lock copies of older versions, including those in Git history.
 
 The page needs an `https://` address (or `localhost`) to log in.

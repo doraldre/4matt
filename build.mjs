@@ -11,11 +11,14 @@ const b64 = b => Buffer.from(b).toString('base64');
 if (!existsSync(at('credentials.json'))) {
   const abc = 'abcdefghjkmnpqrstuvwxyz23456789';
   const part = () => Array.from({ length: 5 }, () => abc[randomInt(abc.length)]).join('');
-  writeFileSync(at('credentials.json'), JSON.stringify({ username: 'matt', password: [part(), part(), part(), part()].join('-') }, null, 2) + '\n');
+  writeFileSync(at('credentials.json'), JSON.stringify({ users: [{ username: 'matt', password: [part(), part(), part(), part()].join('-') }] }, null, 2) + '\n');
   console.log('Made credentials.json with a random password. Open it to see or change the login.');
 }
-const { username, password } = JSON.parse(readFileSync(at('credentials.json'), 'utf8'));
-if (!username || !password || password.length < 12) throw new Error('credentials.json needs a username and a password of at least 12 characters.');
+const clean = u => u.trim().toLowerCase().normalize('NFKC');
+const { users } = JSON.parse(readFileSync(at('credentials.json'), 'utf8'));
+if (!Array.isArray(users) || !users.length || users.some(u => !u.username || !u.password)) throw new Error('credentials.json needs a "users" list, each with a username and password. See credentials.example.json.');
+if (new Set(users.map(u => clean(u.username))).size !== users.length) throw new Error('Two logins in credentials.json have the same username.');
+users.forEach((u, i) => { if (u.password.length < 14) console.warn(`Warning: the password for login ${i + 1} is short, so it is easier to guess. Use 14 characters or more.`); });
 
 const TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml',
   '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.wav': 'audio/wav' };
@@ -36,14 +39,24 @@ function fill(file, marker, value) {
 }
 const game = fill('game.html', '/*__MEDIA__*/{"pictures":[],"music":null,"win":null}', bundled);
 
-const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), iterations = 600000;
-const secret = new TextEncoder().encode(JSON.stringify([username.trim().toLowerCase().normalize('NFKC'), password.normalize('NFKC')]));
-const base = await crypto.subtle.importKey('raw', secret, 'PBKDF2', false, ['deriveKey']);
-const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
-const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(game));
+// A random key encrypts the game. Each login then encrypts its own copy of that key.
+const salt = crypto.getRandomValues(new Uint8Array(16)), iterations = 2000000;
+async function lock(raw, bytes) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt']);
+  return { iv: b64(iv), data: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes)) };
+}
+async function derive({ username, password }) {
+  const secret = new TextEncoder().encode(JSON.stringify([clean(username), password.normalize('NFKC')]));
+  const base = await crypto.subtle.importKey('raw', secret, 'PBKDF2', false, ['deriveBits']);
+  return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, base, 256);
+}
+const master = crypto.getRandomValues(new Uint8Array(32)), keys = [];
+for (const u of users) keys.push(await lock(await derive(u), master));
+const locked = { salt: b64(salt), iterations, keys, ...(await lock(master, new TextEncoder().encode(game))) };
 
 mkdirSync(at('docs'), { recursive: true });
-const page = fill('login.html', '/*__LOCKED__*/null', { salt: b64(salt), iv: b64(iv), iterations, data: b64(data) });
+const page = fill('login.html', '/*__LOCKED__*/null', locked);
 writeFileSync(at('docs', 'index.html'), page);
 writeFileSync(at('docs', '.nojekyll'), '');
 const mb = page.length / 1048576;

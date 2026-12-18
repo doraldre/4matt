@@ -33,7 +33,8 @@ input:focus-visible, button:focus-visible { outline:3px solid #e9b44c; outline-o
 <script>
 (function () {
 'use strict';
-// The whole game is encrypted below. The username and password are the key, so neither is stored here.
+// The whole game is encrypted below with a random key. Each login unlocks its own locked copy of that key.
+// No usernames or passwords are stored here.
 var LOCKED = /*__LOCKED__*/null;
 var $ = function (id) { return document.getElementById(id); };
 var bytes = function (s) { var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
@@ -42,9 +43,16 @@ async function derive(u, p) {
   var base = await crypto.subtle.importKey('raw', secret, 'PBKDF2', false, ['deriveBits']);
   return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(LOCKED.salt), iterations: LOCKED.iterations }, base, 256));
 }
-async function unlock(raw) {
+async function open1(raw, box) {
   var key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
-  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(LOCKED.iv) }, key, bytes(LOCKED.data)));
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(box.iv) }, key, bytes(box.data)));
+}
+async function findKey(raw) {
+  for (var i = 0; i < LOCKED.keys.length; i++) { try { return await open1(raw, LOCKED.keys[i]); } catch (x) {} }
+  throw new Error('no match');
+}
+async function unlock(raw) {
+  return new TextDecoder().decode(await open1(raw, LOCKED));
 }
 // document.write only replaces the page once loading has finished; before that it would add to it.
 function show(html) {
@@ -57,7 +65,7 @@ $('f').onsubmit = async function (e) {
   $('b').disabled = true; $('b').textContent = 'Checking…'; $('msg').textContent = '';
   var html = null;
   try {
-    var raw = await derive($('u').value, $('p').value);
+    var raw = await findKey(await derive($('u').value, $('p').value));
     html = await unlock(raw);
     try { sessionStorage.setItem('4matt.key', btoa(String.fromCharCode.apply(null, raw))); } catch (x) {}
   } catch (x) {
