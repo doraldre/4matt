@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#12323a">
+<title>Unlock the picture</title>
+<style>
+:root { --ink:#f5efe0; --dim:#a9c0bf; --bg:#12323a; --panel:#1b444d; --line:#31606a; --brass:#e9b44c; --brass-dark:#b9822a; }
+* { box-sizing:border-box; }
+html { -webkit-text-size-adjust:100%; }
+body { margin:0; min-height:100vh; min-height:100dvh; background:var(--bg); color:var(--ink);
+  font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); }
+main { max-width:720px; margin:0 auto; display:flex; flex-direction:column; align-items:center; gap:12px; }
+header { width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+h1 { font-size:clamp(1.25rem,5.5vw,1.9rem); line-height:1.1; margin:0; letter-spacing:-.01em; }
+button, select { font:inherit; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:10px; min-height:44px; padding:8px 14px; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+button:focus-visible, select:focus-visible, summary:focus-visible { outline:3px solid var(--brass); outline-offset:2px; }
+button.primary { background:var(--brass); border-color:var(--brass); color:#2b1c00; font-weight:700; }
+.row { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; align-items:center; }
+#status { margin:0; color:var(--dim); text-align:center; font-variant-numeric:tabular-nums; min-height:1.45em; }
+#board { position:relative; border-radius:12px; overflow:hidden; background:#0b2228; box-shadow:0 0 0 4px var(--brass-dark),0 14px 34px rgba(0,0,0,.4); }
+#picture { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; -webkit-user-select:none; user-select:none; }
+#tiles { position:absolute; inset:0; display:grid; }
+#board.done #tiles { display:none; }
+.tile { appearance:none; -webkit-appearance:none; min-height:0; min-width:0; padding:0; border:1px solid #0b2228; border-radius:0; background:var(--brass); display:grid; place-items:center; overflow:hidden; transition:opacity .45s,transform .45s; }
+.tile:nth-child(even) { background:#dfa63a; }
+.tile svg { width:34%; height:auto; fill:#2b1c00; opacity:.65; }
+.tile span { display:none; line-height:1; }
+.tile.open { background:var(--ink); }
+.tile.open svg { display:none; }
+.tile.open span { display:block; }
+.tile.gone { opacity:0; transform:scale(.55); pointer-events:none; }
+.tile.miss { animation:shake .35s; }
+.tile:focus-visible { outline-offset:-4px; outline-color:#12323a; }
+@keyframes shake { 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+#win { text-align:center; }
+#win p { margin:0 0 10px; font-size:1.15rem; font-weight:700; }
+details { width:100%; border-top:1px solid var(--line); }
+summary { min-height:48px; display:flex; align-items:center; cursor:pointer; font-weight:600; }
+summary::after { content:"+"; margin-left:auto; font-size:1.4rem; }
+details[open] summary::after { content:"\2212"; }
+.setting { display:grid; gap:8px; padding:10px 0 16px; }
+.setting p { margin:0; color:var(--dim); overflow-wrap:anywhere; }
+.setting strong { display:block; color:var(--ink); }
+.setting .row { justify-content:flex-start; }
+input[type=file] { display:none; }
+[hidden] { display:none !important; }
+@media (prefers-reduced-motion:reduce) { .tile { transition:none; } .tile.miss { animation:none; } }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Unlock the picture</h1>
+    <button id="mute" type="button" aria-pressed="false">Sound on</button></header>
+  <div class="row">
+    <select id="level" aria-label="Puzzle size">
+      <option value="0">Easy, 6 pairs</option><option value="1">Medium, 10 pairs</option><option value="2">Hard, 15 pairs</option>
+    </select>
+    <button id="restart" type="button">New puzzle</button>
+  </div>
+  <p id="status" role="status"></p>
+  <div id="board"><img id="picture" alt="" draggable="false"><div id="tiles"></div></div>
+  <div id="win" hidden><p id="winText"></p><button id="next" class="primary" type="button">Play the next picture</button></div>
+  <details>
+    <summary>Pictures and audio</summary>
+    <div class="setting">
+      <p><strong>Your picture</strong><span id="picName"></span></p>
+      <div class="row"><button type="button" data-pick="picFile">Choose a picture</button><button type="button" id="picClear" hidden>Remove my picture</button></div>
+      <input type="file" id="picFile" accept="image/*">
+    </div>
+    <div class="setting">
+      <p><strong>Music while playing</strong><span id="musicName"></span></p>
+      <div class="row"><button type="button" data-pick="musicFile">Choose audio</button><button type="button" id="musicClear" hidden>Remove my music</button></div>
+      <input type="file" id="musicFile" accept="audio/*,.mp3,.m4a,.aac,.wav">
+    </div>
+    <div class="setting">
+      <p><strong>Sound when the picture unlocks</strong><span id="winName"></span></p>
+      <div class="row"><button type="button" data-pick="winFile">Choose audio</button><button type="button" id="winClear" hidden>Remove my sound</button></div>
+      <input type="file" id="winFile" accept="audio/*,.mp3,.m4a,.aac,.wav">
+    </div>
+    <p style="color:var(--dim);margin:0 0 14px">Files you choose here stay on this device. They are not uploaded.</p>
+    <button type="button" id="logout">Log out</button>
+  </details>
+</main>
+<script>window.BUNDLED = /*__MEDIA__*/{"pictures":[],"music":null,"win":null};</script>
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id);
+const LEVELS = [[4, 3], [5, 4], [6, 5]]; // long side, short side
+const SYMBOLS = ['🍎','🚗','🐶','🌙','⚽','🎸','🌵','🚀','🐟','☂️','🍩','🦋','🔔','⛵','🎈'];
+const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 9V7A5 5 0 0 0 7 7v2H5v13h14V9zM9.5 7a2.500 2.500 0 0 1 5 0v2h-5zM13 16v3h-2v-3a2 2 0 1 1 2 0z"/></svg>';
+
+const svg = body => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">' + body + '</svg>');
+const balloon = (x, y, s, a, b) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0-130C95-130 130-60 110 5 95 55 45 85 30 120h-60C-45 85-95 55-110 5-130-60-95-130 0-130z" fill="${a}"/><path d="M0-130C45-130 60-60 50 5 42 55 20 85 14 120h-28C-20 85-42 55-50 5-60-60-45-130 0-130z" fill="${b}"/><path d="M-28 120l8 45M28 120l-8 45" stroke="#4a2b22" stroke-width="4"/><rect x="-24" y="163" width="48" height="34" rx="6" fill="#7a4630"/></g>`;
+const fish = (x, y, s, a, b) => `<g transform="translate(${x} ${y}) scale(${s} ${Math.abs(s)})"><path d="M-80 0l-60-45v90z" fill="${b}"/><ellipse rx="95" ry="55" fill="${a}"/><path d="M-10-54q30 54 0 108h30q30-54 0-108z" fill="${b}"/><circle cx="58" cy="-12" r="11" fill="#fff"/><circle cx="61" cy="-12" r="6" fill="#111"/></g>`;
+const STARTERS = [
+  { name: 'Balloons at sunrise', src: svg(`<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#3f6fa8"/><stop offset=".6" stop-color="#f6b08a"/><stop offset="1" stop-color="#ffe2a6"/></linearGradient></defs><rect width="1000" height="1000" fill="url(#g)"/><circle cx="500" cy="730" r="95" fill="#fff3c9"/><path d="M0 740l190-150 170 140 210-190 200 180 230-130v410H0z" fill="#8a6a8e"/><path d="M0 850q250-130 520-20t480-40v210H0z" fill="#3e5f55"/><path d="M0 930q300-90 600 0t400-20v90H0z" fill="#264239"/>${balloon(300,300,1.25,'#d9483b','#f7d46b')}${balloon(710,230,.8,'#2a8c82','#f5efe0')}${balloon(790,570,.5,'#e9862d','#7b2d4f')}`) },
+  { name: 'The lighthouse', src: svg(`<rect width="1000" height="1000" fill="#14254a"/><g fill="#fff">${[[90,120,4],[210,260,3],[330,90,5],[480,200,3],[860,90,4],[930,290,3],[760,190,5],[130,420,3],[400,380,4]].map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="${c[2]}"/>`).join('')}</g><circle cx="210" cy="190" r="62" fill="#fbeec1"/><circle cx="238" cy="172" r="56" fill="#14254a"/><path d="M640 330L0 200v330z" fill="#ffe38a" opacity=".4"/><path d="M640 330l360-90v230z" fill="#ffe38a" opacity=".4"/><rect y="700" width="1000" height="300" fill="#1f5578"/><path d="M0 770q125-40 250 0t250 0 250 0 250 0M0 870q125-40 250 0t250 0 250 0 250 0" stroke="#5d9fba" stroke-width="10" fill="none"/><path d="M430 1000q20-200 130-230h180q140 40 260 230z" fill="#3a3340"/><path d="M590 380h100l40 400H550z" fill="#f5efe0"/><path d="M583 450h114l10 100H573zM563 650h154l10 100H553z" fill="#cf3f36"/><rect x="575" y="365" width="130" height="20" fill="#2b2530"/><rect x="600" y="295" width="80" height="72" fill="#ffe38a"/><path d="M585 298h110l-55-65z" fill="#cf3f36"/><path d="M180 790h190l-40 55H220z" fill="#b5643c"/><path d="M270 780V620l95 140zM258 780V660l-65 100z" fill="#f5efe0"/>`) },
+  { name: 'Under the sea', src: svg(`<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#49c0c9"/><stop offset="1" stop-color="#0d3b66"/></linearGradient></defs><rect width="1000" height="1000" fill="url(#g)"/><path d="M180 0h130L180 900H-60zM520 0h90l90 900H480zM800 0h110l250 800H960z" fill="#fff" opacity=".08"/><path d="M0 880q250-90 500-10t500-30v160H0z" fill="#e8c888"/><g stroke-linecap="round" fill="none" stroke-width="26"><path d="M130 900q-50-110 10-200t-10-170M200 900q40-90 0-160t20-130" stroke="#2e8b57"/><path d="M830 890V700M830 800l-75-75V650M830 770l80-70V620" stroke="#ef6f6c"/></g>${fish(400,330,1.5,'#ffa62b','#fff3d6')}${fish(730,500,-.9,'#f25f8a','#ffd1dc')}${fish(350,620,.75,'#ffe066','#3d5a80')}<g fill="none" stroke="#fff" stroke-width="5" opacity=".75"><circle cx="610" cy="250" r="22"/><circle cx="650" cy="175" r="14"/><circle cx="618" cy="115" r="9"/></g><path d="M500 905l20-45 20 45 48 5-36 32 11 47-43-25-43 25 11-47-36-32z" fill="#e4572e"/>`) }
+];
+const B = window.BUNDLED;
+const PICTURES = B.pictures.length ? B.pictures : STARTERS;
+
+/* Storage: everything stays in this browser. Private browsing may block it, so failures are harmless. */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('4matt.' + k); return v === null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('4matt.' + k, v); } catch (e) {} }
+};
+let dbPromise;
+function db() {
+  return dbPromise || (dbPromise = new Promise((ok, no) => {
+    const r = indexedDB.open('4matt', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('files');
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  }));
+}
+async function files(mode, fn) {
+  const d = await db();
+  return new Promise((ok, no) => {
+    const t = d.transaction('files', mode), q = fn(t.objectStore('files'));
+    t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error);
+  });
+}
+
+/* Sound */
+let muted = store.get('muted', '0') === '1', ctx = null, wantMusic = false;
+const music = new Audio(); music.loop = true; music.volume = .55;
+const winSound = new Audio();
+const custom = { pic: null, music: null, win: null };
+function wake() { // phones only allow audio after a tap
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!ctx && AC) ctx = new AC();
+  if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+}
+function tone(freq, at, len, type) {
+  if (muted || !ctx) return;
+  const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
+  o.type = type || 'triangle'; o.frequency.value = freq;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.16, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + len + .02);
+}
+const fx = {
+  flip: () => tone(520, 0, .09),
+  match: () => { tone(660, 0, .14); tone(990, .1, .22); },
+  miss: () => tone(190, 0, .2, 'sine'),
+  win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .13, .4))
+};
+const play = a => { const p = a.play(); if (p) p.catch(() => {}); };
+function startMusic() { if (wantMusic && !muted && music.src && music.paused) play(music); }
+function applySound() {
+  $('mute').textContent = muted ? 'Sound off' : 'Sound on';
+  $('mute').setAttribute('aria-pressed', String(muted));
+  if (muted) { music.pause(); winSound.pause(); } else startMusic();
+}
+
+/* Custom files */
+const SLOTS = {
+  pic: { label: 'picName', clear: 'picClear', none: 'Using the pictures that come with the game.' },
+  music: { label: 'musicName', clear: 'musicClear', none: B.music ? 'Using the music that comes with the game.' : 'None yet.' },
+  win: { label: 'winName', clear: 'winClear', none: B.win ? 'Using the sound that comes with the game.' : 'Using the built-in chime.' }
+};
+function setCustom(slot, rec) {
+  if (custom[slot]) URL.revokeObjectURL(custom[slot].url);
+  custom[slot] = rec ? { name: rec.name, url: URL.createObjectURL(new Blob([rec.data], { type: rec.type })) } : null;
+  const s = SLOTS[slot];
+  $(s.label).textContent = rec ? rec.name : s.none;
+  $(s.clear).hidden = !rec;
+  if (slot === 'pic') return;
+  const a = slot === 'music' ? music : winSound, src = custom[slot] ? custom[slot].url : B[slot];
+  a.pause();
+  if (src) a.src = src; else a.removeAttribute('src');
+  if (slot === 'music') startMusic();
+}
+function canPlay(file) {
+  return new Promise(ok => {
+    const a = new Audio(), url = URL.createObjectURL(file);
+    const end = v => { clearTimeout(t); URL.revokeObjectURL(url); ok(v); };
+    const t = setTimeout(() => end(true), 4000); // some phones do not preload; give the file the benefit of the doubt
+    a.onloadedmetadata = () => end(true); a.onerror = () => end(false);
+    a.preload = 'metadata'; a.src = url; a.load();
+  });
+}
+async function shrink(file) { // phone photos are huge, so store a screen-sized copy
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadImage(url), k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .88));
+    if (!blob) throw new Error('encode');
+    return blob;
+  } finally { URL.revokeObjectURL(url); }
+}
+function loadImage(src) {
+  return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('image')); i.src = src; });
+}
+async function chooseFile(slot, input) {
+  const file = input.files[0]; input.value = '';
+  if (!file) return;
+  const label = $(SLOTS[slot].label), before = label.textContent;
+  label.textContent = 'Loading…';
+  try {
+    if (slot !== 'pic' && !(await canPlay(file))) throw new Error('audio');
+    const blob = slot === 'pic' ? await shrink(file) : file;
+    const rec = { name: file.name, type: blob.type || 'audio/mpeg', data: await new Response(blob).arrayBuffer() };
+    setCustom(slot, rec);
+    if (slot === 'pic') newGame();
+    try { await files('readwrite', s => s.put(rec, slot)); }
+    catch (e) { label.textContent = rec.name + ' (could not be saved, so it lasts until you close this page)'; }
+  } catch (e) {
+    label.textContent = (slot === 'pic' ? 'That picture could not be opened. Try a JPG or PNG.' : 'That audio could not be played. Try an MP3 or M4A.') + ' ' + before;
+  }
+}
+
+/* Game */
+let game = 0, first = null, busy = false, tries = 0, left = 0, started = 0, pairs = 0, ratio = 1;
+let picIndex = Math.floor(Math.random() * PICTURES.length);
+let level = Math.min(2, Math.max(0, parseInt(store.get('level', '0'), 10) || 0));
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function say() {
+  $('status').textContent = tries === 0 && left === pairs ? 'Tap two locks to find a matching pair.' : `${pairs - left} of ${pairs} pairs found, ${tries} ${tries === 1 ? 'try' : 'tries'}`;
+}
+function fit() {
+  const w = Math.min(document.querySelector('main').clientWidth - 8, 640), h = Math.max(260, window.innerHeight - 235);
+  const bw = Math.min(w, h * ratio), b = $('board');
+  b.style.width = Math.floor(bw) + 'px'; b.style.height = Math.floor(bw / ratio) + 'px';
+  const cols = +b.dataset.cols || 4, rows = +b.dataset.rows || 3;
+  $('tiles').style.fontSize = Math.floor(Math.min(bw / cols, bw / ratio / rows) * .55) + 'px';
+}
+async function newGame() {
+  const id = ++game;
+  winSound.pause();
+  const p = custom.pic ? { src: custom.pic.url } : PICTURES[picIndex % PICTURES.length];
+  let img = null;
+  try { img = await loadImage(p.src); } catch (e) {}
+  if (id !== game) return;
+  if (!img) { $('status').textContent = 'This picture could not be opened.'; return; }
+  ratio = Math.min(1.5, Math.max(.7, (img.naturalWidth || 1) / (img.naturalHeight || 1)));
+  const [long, short] = LEVELS[level], wide = ratio > 1, cols = wide ? long : short, rows = wide ? short : long;
+  pairs = left = cols * rows / 2; tries = 0; first = null; busy = false; started = 0;
+  const deck = shuffle(shuffle(SYMBOLS.slice()).slice(0, pairs).flatMap(s => [s, s]));
+  const board = $('board'), tiles = $('tiles');
+  board.classList.remove('done'); board.dataset.cols = cols; board.dataset.rows = rows;
+  tiles.style.gridTemplate = `repeat(${rows},minmax(0,1fr)) / repeat(${cols},minmax(0,1fr))`;
+  tiles.replaceChildren(...deck.map((s, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tile'; b.innerHTML = LOCK + '<span></span>';
+    b.setAttribute('aria-label', 'Lock ' + (i + 1)); b.dataset.n = i + 1;
+    b.onclick = () => flip(b, s);
+    b._symbol = s;
+    return b;
+  }));
+  $('picture').src = p.src; $('picture').alt = 'Hidden picture';
+  $('win').hidden = true; fit(); say();
+}
+function open(b) { b.classList.add('open'); b.lastChild.textContent = b._symbol; b.setAttribute('aria-label', `Lock ${b.dataset.n}, ${b._symbol}`); }
+function shut(b) { b.classList.remove('open', 'miss'); b.lastChild.textContent = ''; b.setAttribute('aria-label', 'Lock ' + b.dataset.n); }
+function flip(b, s) {
+  if (busy || b === first || b.classList.contains('gone')) return;
+  wake(); wantMusic = true; startMusic();
+  if (!started) started = Date.now();
+  open(b);
+  if (!first) { first = b; fx.flip(); return; }
+  const a = first, id = game; first = null; busy = true; tries++;
+  const hit = a._symbol === s;
+  if (hit) { left--; fx.match(); } else { fx.miss(); a.classList.add('miss'); b.classList.add('miss'); }
+  say();
+  setTimeout(() => {
+    if (id !== game) return;
+    if (hit) {
+      [a, b].forEach(x => { x.classList.add('gone'); x.disabled = true; });
+      if (!left) return win(id);
+    } else { shut(a); shut(b); }
+    busy = false;
+  }, hit ? 420 : 850);
+}
+function win(id) {
+  const secs = Math.max(1, Math.round((Date.now() - started) / 1000));
+  const time = secs < 60 ? `${secs} seconds` : `${Math.floor(secs / 60)} min ${secs % 60} s`;
+  const key = 'best.' + level, best = parseInt(store.get(key, '0'), 10);
+  const record = !best || tries < best;
+  if (record) store.set(key, tries);
+  setTimeout(() => {
+    if (id !== game) return;
+    const p = custom.pic ? null : PICTURES[picIndex % PICTURES.length];
+    $('board').classList.add('done');
+    $('picture').alt = p && p.name ? p.name : 'The unlocked picture';
+    $('winText').textContent = `Picture unlocked! ${tries} tries, ${time}.` + (best ? (record ? ' A new best!' : ` Your best is ${best} tries.`) : '');
+    $('next').textContent = custom.pic ? 'Play again' : 'Play the next picture';
+    $('win').hidden = false;
+    if (!muted) {
+      if (winSound.getAttribute('src')) { music.pause(); winSound.currentTime = 0; play(winSound); } else fx.win();
+    }
+  }, 480);
+}
+
+/* Controls */
+winSound.onended = startMusic;
+$('level').value = level;
+$('level').onchange = e => { level = +e.target.value; store.set('level', level); newGame(); };
+$('restart').onclick = () => { newGame(); startMusic(); };
+$('next').onclick = () => { picIndex++; newGame(); startMusic(); };
+$('mute').onclick = () => { muted = !muted; store.set('muted', muted ? '1' : '0'); wake(); applySound(); };
+document.querySelectorAll('[data-pick]').forEach(b => { b.onclick = () => { wake(); $(b.dataset.pick).click(); }; });
+[['picFile', 'pic'], ['musicFile', 'music'], ['winFile', 'win']].forEach(([id, slot]) => { $(id).onchange = e => chooseFile(slot, e.target); });
+Object.keys(SLOTS).forEach(slot => {
+  $(SLOTS[slot].clear).onclick = async () => {
+    setCustom(slot, null); if (slot === 'pic') newGame();
+    try { await files('readwrite', s => s.delete(slot)); } catch (e) {}
+  };
+});
+$('logout').onclick = () => { try { sessionStorage.removeItem('4matt.key'); } catch (e) {} location.reload(); };
+window.addEventListener('resize', fit);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { music.pause(); winSound.pause(); } else startMusic(); });
+
+(async () => {
+  applySound();
+  for (const slot of Object.keys(SLOTS)) {
+    let rec = null;
+    try { rec = await files('readonly', s => s.get(slot)); } catch (e) {}
+    setCustom(slot, rec || null);
+  }
+  newGame();
+})();
+})();
+</script>
+</body>
+</html>

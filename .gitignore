@@ -1,0 +1,5 @@
+# The real username and password never go to GitHub
+credentials.json
+# Originals stay on this computer; the built page holds an encrypted copy
+media/*/*
+!media/*/.gitkeep

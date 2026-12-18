@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#12323a">
+<title>4matt</title>
+<style>
+* { box-sizing:border-box; }
+body { margin:0; min-height:100vh; min-height:100dvh; display:grid; place-items:center; padding:20px; background:#12323a; color:#f5efe0; font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+form { width:100%; max-width:340px; display:grid; gap:14px; }
+svg { width:52px; fill:#e9b44c; }
+h1 { margin:0; font-size:1.9rem; line-height:1.1; }
+label { display:grid; gap:5px; font-weight:600; }
+input { font:inherit; font-size:16px; min-height:48px; width:100%; padding:10px 12px; border-radius:10px; border:1px solid #5b8791; background:#f5efe0; color:#12262b; }
+button { font:inherit; font-weight:700; min-height:48px; border:0; border-radius:10px; background:#e9b44c; color:#2b1c00; cursor:pointer; }
+button:disabled { opacity:.6; }
+input:focus-visible, button:focus-visible { outline:3px solid #e9b44c; outline-offset:2px; }
+#msg { margin:0; min-height:1.45em; color:#ffc9b8; }
+</style>
+</head>
+<body>
+<form id="f">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 9V7A5 5 0 0 0 7 7v2H5v13h14V9zM9.500 7a2.500 2.500 0 0 1 5 0v2h-5zM13 16v3h-2v-3a2 2 0 1 1 2 0z"/></svg>
+  <h1>4matt</h1>
+  <label>Username<input id="u" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+  <label>Password<input id="p" name="password" type="password" autocomplete="current-password" required></label>
+  <button id="b">Log in</button>
+  <p id="msg" role="alert"></p>
+</form>
+<noscript>Please turn on JavaScript to log in.</noscript>
+<script>
+(function () {
+'use strict';
+// The whole game is encrypted below. The username and password are the key, so neither is stored here.
+var LOCKED = /*__LOCKED__*/null;
+var $ = function (id) { return document.getElementById(id); };
+var bytes = function (s) { var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
+async function derive(u, p) {
+  var secret = new TextEncoder().encode(JSON.stringify([u.trim().toLowerCase().normalize('NFKC'), p.normalize('NFKC')]));
+  var base = await crypto.subtle.importKey('raw', secret, 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(LOCKED.salt), iterations: LOCKED.iterations }, base, 256));
+}
+async function unlock(raw) {
+  var key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(LOCKED.iv) }, key, bytes(LOCKED.data)));
+}
+// document.write only replaces the page once loading has finished; before that it would add to it.
+function show(html) {
+  if (document.readyState !== 'complete') { window.addEventListener('load', function () { setTimeout(show, 0, html); }, { once: true }); return; }
+  document.open(); document.write(html); document.close();
+}
+$('f').onsubmit = async function (e) {
+  e.preventDefault();
+  if (!window.crypto || !crypto.subtle) { $('msg').textContent = 'Open this page with an https:// address to log in.'; return; }
+  $('b').disabled = true; $('b').textContent = 'Checking…'; $('msg').textContent = '';
+  var html = null;
+  try {
+    var raw = await derive($('u').value, $('p').value);
+    html = await unlock(raw);
+    try { sessionStorage.setItem('4matt.key', btoa(String.fromCharCode.apply(null, raw))); } catch (x) {}
+  } catch (x) {
+    $('msg').textContent = 'That username or password is not right. Try again.';
+    $('b').disabled = false; $('b').textContent = 'Log in'; $('p').select();
+  }
+  if (html) show(html);
+};
+// Stay logged in when the page is refreshed, until the tab is closed.
+var saved = null;
+try { saved = sessionStorage.getItem('4matt.key'); } catch (x) {}
+if (saved) unlock(bytes(saved)).then(show, function () { try { sessionStorage.removeItem('4matt.key'); } catch (x) {} });
+})();
+</script>
+</body>
+</html>
