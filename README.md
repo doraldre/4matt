@@ -1,6 +1,6 @@
 # 4matt
 
-A login-gated site with one game, **Unlock the picture**. Match pairs of locks; each pair you find disappears and uncovers part of the picture beneath. It works in current iPhone, Android and desktop browsers.
+A login-gated site with one game, **Unlock the picture**. Solve a clue by unscrambling its letters. Each word you solve removes some of the locks covering the picture. It works in current iPhone, Android and desktop browsers.
 
 ## Build
 
@@ -31,6 +31,10 @@ Put files in these folders and build again:
 The originals are ignored by Git. Only the encrypted copy inside `docs/index.html` is committed, so keep your own copies.
 
 Players can also choose a picture and audio under "Pictures and audio" in the game. Those stay on their own device.
+
+## Change the words
+
+Edit the `WORDS` lists in `src/game.html` (easy, medium, hard) and build again. Each entry is a word of up to 8 capital letters and its clue.
 
 ## How the login works
 
