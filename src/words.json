@@ -14,18 +14,18 @@
 ["MUSIC", "guitar", "You can hear it and feel it, but never hold it.", "It comes out of a guitar."]
 ],
 [
-["SUMMER", "sun", "The season that school kids count down to.", "It comes after spring."],
-["SUNSET", "sun", "It ends every day in color, and it never costs a cent.", "Look west in the evening."],
-["SHADES", "sunglasses", "Wear them on your eyes, or on top of your head.", "A cool word for sunglasses."],
-["LENSES", "sunglasses", "You look through them, not at them.", "Every pair of glasses has two."],
-["POCKET", "jeans", "It can be empty and still have something in it: a hole.", "Where your keys and phone ride."],
-["ZIPPER", "jeans", "It has many teeth but never bites.", "It goes up and down on your jeans."],
-["HANDLE", "bag", "Every bag has one so you can take it along.", "The part you hold."],
-["BREEZE", "palmtree", "You cannot see it, but the palm leaves wave at it.", "A soft, light wind."],
-["ORANGE", "orange", "A fruit and a color, and almost nothing rhymes with it.", "Florida is famous for its juice."],
-["SPLASH", "fountain", "The sound water makes when it lands.", "Stand too close to the fountain and you will hear it."],
-["TOWERS", "towers", "They stand all day and never need to sit.", "The tallest things downtown."],
-["CIRCLE", "wheel", "It has no corners and no end.", "The shape of the big wheel."]
+["LAWYER", "scales", "This person argues for a living.", "Call one before you sign anything."],
+["APPEAL", "court", "Lost the case? Ask a higher court to look again.", "The next step after a losing judgment."],
+["MOTION", "gavel", "In court, you can file one while sitting perfectly still.", "A formal request to the judge."],
+["BREACH", "contract", "What you do to a contract when you break your word.", "Failing to do what the agreement says."],
+["CLAUSE", "contract", "A part of a contract that sounds like Santa.", "One section of a legal document."],
+["WAIVER", "contract", "Sign it, and you give up a right.", "You sign one before skydiving."],
+["ESCROW", "house", "Money waits here until both sides keep their promises.", "A neutral third party holds it when you buy a home."],
+["ESTATE", "house", "You build it all your life, and others divide it later.", "Everything a person leaves behind."],
+["TENANT", "house", "Lives in the house but does not own it.", "The one who pays the rent."],
+["PAROLE", "gavel", "Out early, but still being watched.", "Release from prison with conditions."],
+["VERDICT", "gavel", "Twelve people leave the room to find it.", "The decision of the jury."],
+["WITNESS", "court", "Saw it happen, and now has to swear to it.", "Takes the stand and tells the truth."]
 ],
 [
 ["LANTERN", "lantern", "It carries a flame and keeps it safe from the wind.", "A lamp with a handle."],
